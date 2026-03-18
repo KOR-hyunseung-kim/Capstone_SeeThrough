@@ -1,0 +1,42 @@
+version: "3.8"
+
+services:
+  # ── RuView AI 추론 서버 (Rust, 132MB) ──────────────────────
+  ruview:
+    image: ruvnet/wifi-densepose:latest
+    container_name: ruview
+    restart: unless-stopped
+    ports:
+      - "3000:3000"   # REST API & Web UI
+      - "3001:3001"   # WebSocket
+      - "5005:5005/udp"  # ESP32 CSI 수신
+    environment:
+      - RUST_LOG=info
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  # ── 텔레그램 알림 브리지 ────────────────────────────────────
+  alert:
+    build:
+      context: .
+      dockerfile: Dockerfile.alert
+    container_name: seethrough-alert
+    restart: unless-stopped
+    depends_on:
+      ruview:
+        condition: service_healthy
+    volumes:
+      - ./config/modes.yaml:/app/config/modes.yaml:ro
+      - ./alert:/app/alert
+      - ./gpio:/app/gpio
+    environment:
+      - RUVIEW_HOST=ruview
+    network_mode: host   # GPIO 접근 + 도커 네트워크 동시 사용
+    privileged: true     # GPIO 접근 권한 (RPi5)
+    command: >
+      sh -c "python /app/alert/telegram_alert.py --host ruview &
+             python /app/gpio/gpio_controller.py --host ruview"

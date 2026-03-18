@@ -1,0 +1,85 @@
+# SeeThrough — 모드별 임계값 설정
+# 이 파일을 수정하여 각 감지 모드의 민감도와 알림 조건을 조절하세요.
+
+# ─────────────────────────────────────────────────────
+# 활성 모드: intruder | senior | baby
+# ─────────────────────────────────────────────────────
+active_mode: "senior"
+
+# ─────────────────────────────────────────────────────
+# 텔레그램 봇 설정
+# BotFather에서 토큰 발급: https://t.me/BotFather
+# Chat ID 확인: https://api.telegram.org/bot<TOKEN>/getUpdates
+# ─────────────────────────────────────────────────────
+telegram:
+  bot_token: "YOUR_BOT_TOKEN_HERE"
+  chat_id: "YOUR_CHAT_ID_HERE"
+
+# ─────────────────────────────────────────────────────
+# 알림 쿨다운 (초) — 같은 이벤트 반복 알림 방지
+# ─────────────────────────────────────────────────────
+alert_cooldown_seconds: 30
+
+# ─────────────────────────────────────────────────────
+# RuView 서버 설정
+# ─────────────────────────────────────────────────────
+ruview:
+  host: "localhost"       # RPi5 내부이면 localhost, 외부면 IP
+  rest_port: 3000
+  ws_port: 3001
+  udp_port: 5005
+
+# ─────────────────────────────────────────────────────
+# 모드별 임계값
+# ─────────────────────────────────────────────────────
+modes:
+
+  # ── Mode A: 침입자 감지 ────────────────────────────
+  intruder:
+    # 활성 시간대 (비어있으면 24시간)
+    active_hours:
+      start: "22:00"
+      end: "07:00"
+    # 존재 감지 신뢰도 임계값 (0.0 ~ 1.0)
+    presence_confidence: 0.75
+    # 활동량 임계값 (이 이상이면 침입으로 판단)
+    motion_threshold: 0.6
+    # GPIO 패턴
+    gpio_pattern: "fast_blink"   # fast_blink | slow_blink | solid
+
+  # ── Mode B: 시니어 케어 ────────────────────────────
+  senior:
+    # 낙상 감지 신뢰도 임계값
+    fall_confidence: 0.80
+    # 장시간 무움직임 경보 (분)
+    still_alert_minutes: 10
+    # 정상 호흡수 범위 (bpm)
+    breathing_range: [8, 25]
+    # 정상 심박수 범위 (bpm)
+    heartrate_range: [50, 120]
+    # 재알림 간격 (초)
+    reminder_interval: 300
+    # GPIO 패턴
+    gpio_pattern: "slow_blink"
+
+  # ── Mode C: 베이비 케어 ────────────────────────────
+  baby:
+    # 무호흡 경보 기준 (초)
+    apnea_alert_seconds: 30
+    # 수면 영역 이탈 경보 기준 (초)
+    zone_exit_seconds: 10
+    # 정상 호흡수 범위 (영유아, bpm)
+    breathing_range: [30, 60]
+    # GPIO 패턴
+    gpio_pattern: "double_blink"
+    # 알림 쿨다운 단축 (민감 모드)
+    cooldown_override: 15
+
+# ─────────────────────────────────────────────────────
+# GPIO 핀 설정 (BCM 번호)
+# ─────────────────────────────────────────────────────
+gpio:
+  led_red: 18      # 침입 감지 (빨강)
+  led_orange: 23   # 케어 경보 (주황)
+  led_green: 24    # 정상 상태 (초록)
+  buzzer: 25       # 부저
